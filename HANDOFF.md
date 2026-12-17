@@ -5,7 +5,7 @@
 ## HOW TO USE THIS (for the next session)
 
 - **Read this entire file first** before writing code, running a deploy, or touching git. It is the single source of truth.
-- **The repo is already created, pushed, and fully synced** — `main` @ `feb9d9b`, clean working tree, local == `origin/main`. You do not need to re-create or re-push anything; you build on top of it.
+- **The repo is already created, pushed, and fully synced** — `main` @ `2fb2d61` (run `git log --oneline` for the current tip), clean working tree, local == `origin/main`. You do not need to re-create or re-push anything; you build on top of it.
 - **Your mission, in order:**
   1. **Deploy the backend to AWS** — public HTTPS URL; SQLite DB + posters must persist across restarts/deploys. (Currently configured only for Fly.io; AWS is the new target.)
   2. **Publish the Flutter app to the Google Play Store** (Android).
@@ -107,7 +107,7 @@ Career-Browser/
 ### Repo coordinates
 
 - **GitHub:** https://github.com/priyachoudhary-dev/Career-Browser (**public**)
-- **Branch:** `main`. **HEAD = `feb9d9b`**, 2 commits total. Working tree clean; local `main` == `origin/main` (fully synced).
+- **Branch:** `main`. **HEAD = `2fb2d61`** (3 commits — `feb9d9b` was the last *code* commit; `2fb2d61` adds this HANDOFF.md; run `git log --oneline` for the tip). Working tree clean; local `main` == `origin/main` (fully synced).
 - **git identity (this machine):** `Priya Choudhary <choudharypriya719@gmail.com>`
 - **`gh` CLI:** authenticated as `priyachoudhary-dev` (repo scope).
 - **Local path (this machine):** `D:\Code\Learning\Tinder\Career-Browser-portable` (Windows 11, PowerShell).
@@ -118,7 +118,7 @@ Career-Browser/
 
 ### Done
 
-- **Repo created, pushed, and fully synced** — `main` @ `feb9d9b`, clean working tree, local == `origin/main`.
+- **Repo created, pushed, and fully synced** — `main` @ `2fb2d61` (run `git log --oneline` for the current tip), clean working tree, local == `origin/main`.
 - **Flutter app functional** on Android + Web — swipe deck, flip cards, detail pages, 11 assessments, AI profile, "My interests" → AI match, saved careers (bookmarks), badges, daily streak, legal/privacy screens.
 - **Both themes implemented and working** — light ("Playful Discovery": neutral canvas + violet accent `#7C5CFF`) and dark (`_darkColors()`), selectable via in-app **Appearance** screen (Light / Dark / Follow system).
 - **Backend complete** — Express API, SQLite via `node:sqlite` (no native deps), `/admin` UI, Autopilot AI pipeline (text + images).
@@ -826,7 +826,7 @@ Templates ARE committed and should be used to recreate the real files: `backend/
   ```powershell
   gh pr create --base main --title "Deploy backend to AWS" --body "..."
   ```
-- **Never force-push `main`** (`git push --force` against main is forbidden). The repo is PUBLIC and has only 2 commits (HEAD = `feb9d9b`); keep history clean and additive.
+- **Never force-push `main`** (`git push --force` against main is forbidden). The repo is PUBLIC and is at `2fb2d61` (run `git log` for the tip); keep history clean and additive.
 - **Never commit the gitignored secret files** listed in §10.1. Before every commit, sanity-check:
   ```powershell
   git status
@@ -868,7 +868,7 @@ Do these in order — each step unblocks the next.
 
 **Repo**
 - GitHub: `https://github.com/priyachoudhary-dev/Career-Browser` (public)
-- Branch `main`, HEAD `feb9d9b`, 2 commits, working tree clean (local == origin)
+- Branch `main`, HEAD `2fb2d61` (run `git log` for the tip), working tree clean (local == origin)
 - `gh` authed as `priyachoudhary-dev`; git identity `Priya Choudhary <choudharypriya719@gmail.com>`
 - Local path: `D:\Code\Learning\Tinder\Career-Browser-portable` (Windows 11 / PowerShell)
 
