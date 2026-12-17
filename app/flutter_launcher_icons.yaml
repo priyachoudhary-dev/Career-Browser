@@ -1,7 +1,12 @@
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   min_sdk_android: 21
+
+  # iOS icon — flattened onto white (iOS doesn't allow transparent icons)
+  image_path_ios: "assets/branding/cinute_icon_padded.png"
+  remove_alpha_ios: true
+  background_color_ios: "#FFFFFF"
 
   # Classic square icon — use the padded version so it has a nice inset margin on launchers
   image_path_android: "assets/branding/cinute_icon_padded.png"

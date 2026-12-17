@@ -5,8 +5,8 @@ allprojects {
     }
 }
 
-val tempPath = System.getenv("TEMP") ?: "C:/temp"
-val newBuildDir = objects.directoryProperty().fileValue(java.io.File(tempPath, "career_browser_build")).get()
+val newBuildDir: Directory =
+    rootProject.layout.buildDirectory.dir("../../build").get()
 rootProject.layout.buildDirectory.value(newBuildDir)
 
 subprojects {

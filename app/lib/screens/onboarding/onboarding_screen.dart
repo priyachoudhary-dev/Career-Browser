@@ -1179,7 +1179,7 @@ class _InteractiveCardSimulatorState extends State<_InteractiveCardSimulator> {
     setState(() {
       _swiped = true;
       _dragX = 350;
-      _status = "Saved to Interests! ❤️ Tap 'Got it'.";
+      _status = "Saved! ❤️ Find it in Menu → Saved careers.";
     });
   }
 

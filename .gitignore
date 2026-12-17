@@ -17,3 +17,5 @@ logs/
 
 # Local editor / assistant settings (not meant for the repo)
 .claude/settings.local.json
+.claude/launch.json
+app/.claude/

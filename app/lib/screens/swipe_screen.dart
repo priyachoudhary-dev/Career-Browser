@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/badge_store.dart';
+import '../data/bookmark_store.dart';
 import '../data/profession.dart';
 import '../data/profession_repository.dart';
 import '../data/recently_viewed.dart';
@@ -17,6 +20,7 @@ import '../widgets/streak_chip.dart';
 import 'detail_screen.dart';
 import 'discover/browse_screen.dart';
 import 'discover/search_screen.dart';
+import 'engagement/bookmarks_screen.dart';
 
 class SwipeScreen extends StatefulWidget {
   const SwipeScreen({super.key});
@@ -58,6 +62,32 @@ class _SwipeScreenState extends State<SwipeScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Right-swipe / heart-button "like" → save the career to the user's
+  /// bookmarks so it shows up under Menu → Saved careers. Never un-saves
+  /// (the deck loops, so a second pass over an already-saved card must not
+  /// toggle it back off).
+  Future<void> _onLiked(Profession p) async {
+    if (BookmarkStore.instance.isBookmarked(p.slug)) return;
+    HapticFeedback.lightImpact();
+    await BookmarkStore.instance.toggle(p.slug);
+    await BadgeStore.instance.evaluate();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('❤️ ${p.name} saved'),
+        duration: const Duration(milliseconds: 1800),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BookmarksScreen()),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openDetails(Profession p) async {
@@ -127,6 +157,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
               index: _index,
               controller: _controller,
               onOpen: _openDetails,
+              onLiked: _onLiked,
               onIndexChanged: (i) {
                 setState(() => _index = i);
                 // Prefetch posters for the next few cards so the upcoming
@@ -148,6 +179,7 @@ class _Body extends StatelessWidget {
     required this.index,
     required this.controller,
     required this.onOpen,
+    required this.onLiked,
     required this.onIndexChanged,
     required this.onEnd,
   });
@@ -156,6 +188,7 @@ class _Body extends StatelessWidget {
   final int index;
   final AppinioSwiperController controller;
   final void Function(Profession) onOpen;
+  final void Function(Profession) onLiked;
   final ValueChanged<int> onIndexChanged;
   final VoidCallback onEnd;
 
@@ -210,8 +243,16 @@ class _Body extends StatelessWidget {
                 profession: deck[i],
                 onExplore: () => onOpen(deck[i]),
               ),
-              onSwipeEnd: (prev, target, activity) =>
-                  onIndexChanged(target.clamp(0, deck.length)),
+              onSwipeEnd: (prev, target, activity) {
+                // A completed RIGHT swipe — by drag or the heart button —
+                // is a "like": save that career to bookmarks.
+                if (activity is Swipe &&
+                    activity.direction == AxisDirection.right &&
+                    deck.isNotEmpty) {
+                  onLiked(deck[prev % deck.length]);
+                }
+                onIndexChanged(target.clamp(0, deck.length));
+              },
               onEnd: onEnd,
               loop: true,
               maxAngle: 22,
