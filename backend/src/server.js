@@ -15,6 +15,7 @@ process.on('uncaughtException', (err) => {
 });
 
 import { POSTERS_DIR } from './posters.js';
+import { rateLimit } from './rateLimit.js';
 import { autoStartIfEnabled } from './pipeline.js';
 import { adminRouter } from './routes/admin.js';
 import { feedbackRouter } from './routes/feedback.js';
@@ -25,15 +26,31 @@ import { themeRouter } from './routes/theme.js';
 
 const app = express();
 
+// Behind a reverse proxy (Caddy / ALB on AWS) set TRUST_PROXY=1 so req.ip is
+// the real client IP from X-Forwarded-For (needed for per-user rate limits).
+// Left off by default: without a proxy in front, trusting that header would
+// let any client fake its IP.
+const TRUST_PROXY = (process.env.TRUST_PROXY || '').trim();
+if (TRUST_PROXY) {
+  app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY);
+}
+
 app.use(cors());
 app.use(express.json({ limit: '256kb' }));
 
+// Every call to these two endpoints costs a Gemini request, so cap them per
+// client IP. One shared budget across both endpoints: default 10 calls per
+// minute in total (a real student never needs more); override with
+// AI_RATE_LIMIT_PER_MINUTE.
+const aiLimitPerMinute = Number(process.env.AI_RATE_LIMIT_PER_MINUTE) || 10;
+const aiRateLimit = rateLimit({ windowMs: 60_000, limit: aiLimitPerMinute, name: 'ai-limit' });
+
 // Public API
 app.use('/api/professions', professionsRouter);
-app.use('/api/interests', interestsRouter);
+app.use('/api/interests', aiRateLimit, interestsRouter);
 app.use('/api/theme', themeRouter);
 app.use('/api/feedback', feedbackRouter);
-app.use('/api/narrative', narrativeRouter);
+app.use('/api/narrative', aiRateLimit, narrativeRouter);
 
 // Admin (HTML + JSON CRUD + pipeline control)
 app.use('/admin', adminRouter);

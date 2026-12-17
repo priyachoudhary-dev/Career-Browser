@@ -190,6 +190,9 @@ Fill in `backend\.env` (template `backend\.env.example`). Env vars:
 | `HOST` | Bind host | `127.0.0.1` (dev) |
 | `DB_PATH` | SQLite file path | `./data/career.db` |
 | `POSTERS_DIR` | Poster directory | points at `backend/data/posters` |
+| `ADMIN_USER` / `ADMIN_PASS` | `/admin` login (HTTP Basic) | Blank = open in dev; **required in production** or `/admin` returns 503 |
+| `TRUST_PROXY` | Trust `X-Forwarded-For` | Blank in dev; `1` behind Caddy/ALB |
+| `AI_RATE_LIMIT_PER_MINUTE` | Per-IP cap on `/api/interests` + `/api/narrative` | `10` |
 
 ```powershell
 # 3. Run the backend
@@ -357,6 +360,9 @@ Store secrets as encrypted SSM parameters (free tier covers standard params). Fr
 aws ssm put-parameter --name /career-browser/GEMINI_API_KEY --type SecureString --value "THE_ROTATED_KEY"
 aws ssm put-parameter --name /career-browser/CLOUDFLARE_API_TOKEN --type SecureString --value "..."
 aws ssm put-parameter --name /career-browser/CLOUDFLARE_ACCOUNT_ID --type SecureString --value "..."
+# Admin login for /admin — REQUIRED in production (see note below)
+aws ssm put-parameter --name /career-browser/ADMIN_USER --type SecureString --value "..."
+aws ssm put-parameter --name /career-browser/ADMIN_PASS --type SecureString --value "<long random password>"
 # YOUTUBE_API_KEY optional
 ```
 
@@ -383,8 +389,12 @@ sudo bash -c 'umask 077; {
   echo "GEMINI_API_KEY=$(aws ssm get-parameter --name /career-browser/GEMINI_API_KEY --with-decryption --query Parameter.Value --output text)"
   echo "CLOUDFLARE_API_TOKEN=$(aws ssm get-parameter --name /career-browser/CLOUDFLARE_API_TOKEN --with-decryption --query Parameter.Value --output text)"
   echo "CLOUDFLARE_ACCOUNT_ID=$(aws ssm get-parameter --name /career-browser/CLOUDFLARE_ACCOUNT_ID --with-decryption --query Parameter.Value --output text)"
+  echo "ADMIN_USER=$(aws ssm get-parameter --name /career-browser/ADMIN_USER --with-decryption --query Parameter.Value --output text)"
+  echo "ADMIN_PASS=$(aws ssm get-parameter --name /career-browser/ADMIN_PASS --with-decryption --query Parameter.Value --output text)"
 } > /data/backend.env'
 ```
+
+> **Admin login is mandatory in production.** `/admin` uses HTTP Basic auth from `ADMIN_USER` + `ADMIN_PASS`. With `NODE_ENV=production` (the Dockerfile sets it) and either value missing, the backend **locks `/admin` and returns 503** rather than leaving catalogue CRUD and the paid AI pipeline open to the internet. Locally (no `NODE_ENV=production`) it stays open for development.
 
 #### A6. Compose file + Caddyfile (on the server)
 
@@ -405,6 +415,8 @@ services:
       GEMINI_MODEL: gemini-2.5-flash
       GEMINI_IMAGE_MODEL: gemini-2.5-flash-image
       IMAGE_PROVIDER: cloudflare
+      TRUST_PROXY: "1"            # Caddy sits in front: use X-Forwarded-For for the real client IP
+      AI_RATE_LIMIT_PER_MINUTE: "10"   # per-IP cap on /api/interests + /api/narrative (Gemini calls)
     volumes:
       - /data:/data           # DB + posters persist here on the EBS volume
     expose:
@@ -523,6 +535,8 @@ This is **not required for launch** — Option A meets all three launch requirem
 - [ ] Domain A-record/DNS → Elastic IP (A) or ALB (B); **HTTPS live and trusted**
 - [ ] Security group: 443/80 open, **3001 not exposed**, SSH restricted or SSM-only
 - [ ] CORS tightened to real origins
+- [ ] `ADMIN_USER` + `ADMIN_PASS` set; `https://.../admin` asks for a login (a 503 means they are missing)
+- [ ] `TRUST_PROXY=1` set (behind Caddy/ALB) so the AI rate limit is per real user, not shared
 - [ ] `https://.../api/health` returns 200
 - [ ] EBS snapshots / backups scheduled
 - [ ] Final HTTPS base URL recorded — it becomes the Flutter `--dart-define=API_BASE_URL=https://api.careerbrowser.app` for the Play/App Store release builds
@@ -847,6 +861,10 @@ Templates ARE committed and should be used to recreate the real files: `backend/
 | 5 | **CORS is wide-open** (dev setting in backend) | Tighten to the app's real origins before production (§6 A9). |
 | 6 | **Stale UI copy** — Appearance screen "Light" option subtitle still says *"Bright magenta theme"* | Fix to describe the actual neutral + violet "Playful Discovery" light theme. The current design is confirmed to stay — this is a **label fix only, not a redesign**. |
 | 7 | **`career.db` not in repo** (gitignored) | Seed it via the admin pipeline at `/admin` (auto-discovers + generates profession text via Gemini and images), OR migrate an existing local `data/career.db` onto the AWS persistent disk. Posters ARE in the repo so they can be copied into the image/volume (§6 A7). |
+| 8 | **Admin auth was opt-in** — `/admin` was open unless `ADMIN_USER`/`ADMIN_PASS` were set, and they were undocumented | **Fixed** (branch `fix/backend-security-hardening`): in production `/admin` now locks (503) without both values; documented in `backend/.env.example` and §6 A5. Set them in SSM. |
+| 9 | **No rate limit on Gemini-backed endpoints** (`/api/interests`, `/api/narrative`) | **Fixed**: per-IP limit, default 10/min shared across both endpoints (`AI_RATE_LIMIT_PER_MINUTE`), returns 429. Needs `TRUST_PROXY=1` behind Caddy/ALB (§6 A6). In-memory, so valid for a single instance only. |
+| 10 | **npm vulnerabilities** (critical `proxy-addr`, high `body-parser`, moderate `qs`) | **Fixed**: `npm audit fix` → Express 4.22.3, `npm audit` reports 0. Re-run `npm audit` before each deploy. |
+| 11 | **Fresh clone: Flutter build needs `app/.env`** — `pubspec.yaml` lists `.env` as an asset but it is gitignored | Run `cp app/.env.example app/.env` before building. Everything in `app/.env` is bundled into the APK/IPA — never put secrets there. |
 
 ---
 
@@ -897,7 +915,7 @@ Do these in order — each step unblocks the next.
 - Design: "Playful Discovery" (neutral + violet `#7C5CFF`) — keep; theming is code-controlled, server-driven theming disabled
 
 **Backend env var names**
-`GEMINI_API_KEY` (required), `GEMINI_MODEL` (`gemini-2.5-flash`), `GEMINI_IMAGE_MODEL` (`gemini-2.5-flash-image`), `IMAGE_PROVIDER` (`cloudflare`|`gemini`|`pollinations`|`none`, default `cloudflare`), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGE_MODEL`, `POLLINATIONS_MODEL`, `YOUTUBE_API_KEY` (optional), `PORT` (3001), `HOST`, `DB_PATH` (`/data/career.db` in prod), `POSTERS_DIR` (`/data/posters` in prod), `NODE_ENV`
+`GEMINI_API_KEY` (required), `GEMINI_MODEL` (`gemini-2.5-flash`), `GEMINI_IMAGE_MODEL` (`gemini-2.5-flash-image`), `IMAGE_PROVIDER` (`cloudflare`|`gemini`|`pollinations`|`none`, default `cloudflare`), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGE_MODEL`, `POLLINATIONS_MODEL`, `YOUTUBE_API_KEY` (optional), `PORT` (3001), `HOST`, `DB_PATH` (`/data/career.db` in prod), `POSTERS_DIR` (`/data/posters` in prod), `NODE_ENV`, `ADMIN_USER` + `ADMIN_PASS` (required in prod), `TRUST_PROXY` (`1` behind Caddy/ALB), `AI_RATE_LIMIT_PER_MINUTE` (`10`)
 
 **App build-time var**
 `API_BASE_URL` — via `--dart-define` for release, or `app/.env` for dev. Must be HTTPS for any shipped build.
