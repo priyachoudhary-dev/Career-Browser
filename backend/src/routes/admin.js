@@ -28,11 +28,28 @@ export const adminRouter = Router();
 
 // ── Auth ─────────────────────────────────────────────────────────────────
 // HTTP Basic over HTTPS. Browsers natively prompt and remember the
-// credentials, no session storage needed. Skipped entirely when neither
-// ADMIN_USER nor ADMIN_PASS is set, so `npm run dev` locally remains open.
+// credentials, no session storage needed.
+//
+// Local dev (NODE_ENV != production) with no ADMIN_USER/ADMIN_PASS: open, so
+// `npm run dev` stays friction-free.
+// Production (NODE_ENV=production, which the Dockerfile sets) with no
+// credentials: the whole admin surface is LOCKED (503) instead of open, so a
+// server deployed without these env vars can never expose catalogue CRUD or
+// the paid AI pipeline to the internet.
 const ADMIN_USER = process.env.ADMIN_USER || '';
 const ADMIN_PASS = process.env.ADMIN_PASS || '';
 const AUTH_REQUIRED = !!(ADMIN_USER && ADMIN_PASS);
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const ADMIN_LOCKED = IS_PRODUCTION && !AUTH_REQUIRED;
+
+if (ADMIN_LOCKED) {
+  console.warn(
+    '[admin] LOCKED: NODE_ENV=production but ADMIN_USER/ADMIN_PASS are not set. ' +
+      '/admin will return 503 until both are configured.',
+  );
+} else if (!AUTH_REQUIRED) {
+  console.warn('[admin] OPEN (dev mode): set ADMIN_USER and ADMIN_PASS to require a login.');
+}
 
 function safeEqual(a, b) {
   const ab = Buffer.from(a, 'utf8');
@@ -46,6 +63,12 @@ function safeEqual(a, b) {
 }
 
 adminRouter.use((req, res, next) => {
+  if (ADMIN_LOCKED) {
+    return res
+      .status(503)
+      .type('text/plain')
+      .send('Admin is disabled: set ADMIN_USER and ADMIN_PASS on the server.');
+  }
   if (!AUTH_REQUIRED) return next();
   const header = req.headers.authorization || '';
   if (header.startsWith('Basic ')) {
