@@ -1,0 +1,15 @@
+flutter_launcher_icons:
+  android: true
+  ios: false
+  min_sdk_android: 21
+
+  # Classic square icon — use the padded version so it has a nice inset margin on launchers
+  image_path_android: "assets/branding/cinute_icon_padded.png"
+
+  # Adaptive icon (Android 8+): icon on white background so the
+  # colorful mark reads clearly on any launcher.
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/branding/cinute_icon_padded.png"
+
+  # Monochrome themed icon (Android 13+)
+  adaptive_icon_monochrome: "assets/branding/cinute_icon_padded.png"

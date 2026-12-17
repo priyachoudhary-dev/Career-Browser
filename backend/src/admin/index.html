@@ -1,0 +1,1565 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Career Browser — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #0b1020;
+      --bg-1: #131933;
+      --bg-2: #1a2247;
+      --surface: #1c2347;
+      --surface-2: #252e58;
+      --border: #2a3470;
+      --text: #eef2ff;
+      --muted: #8a98c8;
+      --accent: #9d7afe;
+      --accent-2: #f9c346;
+      --green: #34d399;
+      --red: #f87171;
+      --orange: #fbbf24;
+      --shadow: 0 12px 30px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(1100px 700px at 90% -10%, rgba(157, 122, 254, 0.18) 0%, transparent 60%),
+        radial-gradient(900px 600px at -10% 110%, rgba(249, 195, 70, 0.10) 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    /* ── Sidebar ───────────────────────────────────────────── */
+    aside {
+      background: rgba(13, 17, 38, 0.85);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--border);
+      padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px 22px;
+    }
+    .brand .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 18px;
+    }
+    .brand h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 16px;
+    }
+    .brand small {
+      display: block; color: var(--muted);
+      font-size: 11px; font-weight: 500; letter-spacing: 0.2px;
+    }
+    nav ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    nav a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      color: var(--muted); text-decoration: none;
+      font-weight: 500; font-size: 14px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    nav a:hover { background: var(--surface); color: var(--text); }
+    nav a.active {
+      background: linear-gradient(90deg, rgba(157, 122, 254, 0.22), rgba(157, 122, 254, 0.06));
+      color: var(--text);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    nav a svg { flex-shrink: 0; }
+    .sidebar-foot {
+      margin-top: auto; padding: 14px 12px;
+      font-size: 11px; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    /* ── Main ─────────────────────────────────────────────── */
+    main { padding: 24px 32px 48px; max-width: 1400px; }
+    .page-head {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-bottom: 22px; gap: 16px; flex-wrap: wrap;
+    }
+    .page-head h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 26px; letter-spacing: -0.01em;
+    }
+    .page-head p { color: var(--muted); font-size: 13.5px; max-width: 560px; }
+    /* ── Stat cards ───────────────────────────────────────── */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+      position: relative; overflow: hidden;
+    }
+    .stat::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(120% 200% at 0% 0%, rgba(157, 122, 254, 0.10), transparent 60%);
+      pointer-events: none;
+    }
+    .stat .label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .stat .value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 28px; margin-top: 4px;
+    }
+    .stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .stat.accent .value { color: var(--accent); }
+    .stat.green .value { color: var(--green); }
+    .stat.orange .value { color: var(--orange); }
+    /* ── Buttons ─────────────────────────────────────────── */
+    button, .btn {
+      font-family: inherit; font-weight: 600; font-size: 13px;
+      padding: 8px 14px; border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent); color: #16142b;
+      cursor: pointer; transition: all 0.12s;
+    }
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    button.ghost { background: transparent; color: var(--text); border-color: var(--border); }
+    button.ghost:hover { background: var(--surface-2); }
+    button.danger { background: var(--red); color: #1a0606; }
+    button.warn { background: var(--orange); color: #1a1106; }
+    button.green { background: var(--green); color: #062a1f; }
+    .pill-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* ── Inputs ──────────────────────────────────────────── */
+    input, select, textarea {
+      font-family: inherit; font-size: 14px;
+      background: var(--bg-1); color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 8px;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(157, 122, 254, 0.18);
+    }
+    label.field {
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 12px; color: var(--muted);
+      font-weight: 500;
+    }
+    label.field b { color: var(--text); font-weight: 600; font-size: 13px; }
+    /* ── Panels ─────────────────────────────────────────── */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 20px;
+    }
+    .panel h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 17px; margin-bottom: 4px;
+    }
+    .panel .panel-sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .app { grid-template-columns: 64px 1fr; }
+      .brand h1, .brand small, nav a span, .sidebar-foot { display: none; }
+      nav a { justify-content: center; }
+    }
+    /* ── Toggle switch ───────────────────────────────────── */
+    .switch {
+      position: relative; display: inline-block;
+      width: 44px; height: 24px;
+    }
+    .switch input { display: none; }
+    .switch .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: 0.2s; border-radius: 999px;
+    }
+    .switch .slider::before {
+      position: absolute; content: '';
+      height: 16px; width: 16px;
+      left: 3px; bottom: 3px;
+      background-color: var(--text);
+      transition: 0.2s; border-radius: 50%;
+    }
+    .switch input:checked + .slider {
+      background: var(--green); border-color: var(--green);
+    }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    /* ── Table ───────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      background: rgba(0,0,0,0.18);
+      font-weight: 700; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(157, 122, 254, 0.05); }
+    tr.busy td { opacity: 0.5; }
+    .emoji { font-size: 22px; }
+    .poster-thumb {
+      width: 44px; height: 60px; border-radius: 6px;
+      object-fit: cover; background: var(--surface-2);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.18); color: var(--green); }
+    .badge.no { background: rgba(138, 152, 200, 0.15); color: var(--muted); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions button { padding: 5px 10px; font-size: 12px; }
+    .controls {
+      display: flex; gap: 10px; align-items: center;
+      flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .controls input { flex: 1; min-width: 200px; max-width: 320px; width: auto; }
+    .controls select { width: auto; }
+    /* ── Pager ───────────────────────────────────────────── */
+    .pager {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px; gap: 12px; flex-wrap: wrap;
+    }
+    .pager-info { color: var(--muted); font-size: 12.5px; }
+    .pager-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pager .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 30px; height: 30px; padding: 0 8px;
+      border-radius: 7px; font-size: 12.5px; font-weight: 600;
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border); cursor: pointer;
+      transition: all 0.12s;
+    }
+    .pager .num:hover { color: var(--text); background: var(--surface-2); }
+    .pager .num.active { background: var(--accent); color: #16142b; border-color: var(--accent); }
+    .pager .num:disabled { opacity: 0.4; cursor: not-allowed; }
+    /* ── Log viewer ──────────────────────────────────────── */
+    .log {
+      background: #0a0e1f; border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+      font-family: 'Consolas', 'Menlo', monospace; font-size: 12.5px;
+      max-height: 460px; overflow: auto;
+    }
+    .log .row { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .log .row:last-child { border-bottom: none; }
+    .log .ts { color: var(--muted); width: 88px; flex-shrink: 0; }
+    .log .kind { width: 80px; flex-shrink: 0; font-weight: 600; }
+    .log .kind.generate { color: var(--green); }
+    .log .kind.discover { color: var(--accent); }
+    .log .kind.error { color: var(--red); }
+    .log .kind.info, .log .kind.pause, .log .kind.sleep { color: var(--muted); }
+    .log .slug { color: var(--accent-2); width: 180px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log .msg { flex: 1; color: var(--text); word-break: break-word; }
+    .log .ms { color: var(--muted); flex-shrink: 0; }
+    /* ── Modal/dialog ────────────────────────────────────── */
+    dialog {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 22px;
+      min-width: 380px;
+      max-width: 540px;
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+    dialog form { display: flex; flex-direction: column; gap: 12px; }
+    dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
+    /* ── Toast ───────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 12px 18px; border-radius: 12px;
+      box-shadow: var(--shadow);
+      max-width: 70%;
+      font-size: 14px; z-index: 9999;
+      animation: slideUp 0.25s;
+    }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast.ok { border-color: var(--green); }
+    .toast.err { border-color: var(--red); }
+    /* ── Pipeline status dot ─────────────────────────────── */
+    .dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--muted);
+    }
+    .dot.running {
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18); }
+      50% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.06); }
+    }
+    .hidden { display: none !important; }
+    .row-spread { display: flex; justify-content: space-between; align-items: center; }
+    .helper { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+    /* ── Theme editor ─────────────────────────────────────── */
+    .theme-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+      gap: 20px;
+    }
+    @media (max-width: 1180px) { .theme-layout { grid-template-columns: 1fr; } }
+    .theme-group { margin-bottom: 18px; }
+    .theme-group h4 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 13px; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .color-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .color-row input[type="color"] {
+      width: 38px; height: 38px;
+      padding: 0; border: none; background: transparent;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .color-row input[type="color"]::-webkit-color-swatch {
+      border-radius: 8px; border: 2px solid var(--border);
+    }
+    .color-row .label { flex: 1; min-width: 0; }
+    .color-row .label b {
+      display: block; font-size: 12.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .color-row .label .hex {
+      font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted);
+    }
+    .color-row input[type="text"] {
+      width: 90px; padding: 6px 8px;
+      font-family: 'Consolas', monospace; font-size: 11.5px;
+      text-transform: uppercase;
+    }
+    .theme-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .theme-actions .saved-info { color: var(--muted); font-size: 12px; margin-left: auto; }
+    /* Preview phone frame */
+    .phone-wrap {
+      position: sticky; top: 18px;
+      display: flex; flex-direction: column; gap: 14px; align-items: center;
+    }
+    .phone {
+      width: 320px; aspect-ratio: 9 / 19;
+      border-radius: 36px; padding: 14px;
+      background: #111; border: 1px solid #222;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .phone-screen {
+      width: 100%; height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: background 0.2s;
+    }
+    .phone-segments {
+      display: flex; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px; border-radius: 999px;
+    }
+    .phone-segments button {
+      background: transparent; color: var(--muted);
+      padding: 6px 14px; font-size: 12px; font-weight: 600;
+    }
+    .phone-segments button.active { background: var(--accent); color: #16142b; }
+    .number-row {
+      display: flex; gap: 12px; align-items: center;
+    }
+    .number-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .number-row b { width: 130px; font-size: 12.5px; }
+    .number-row .val { font-family: 'Consolas', monospace; color: var(--muted); width: 42px; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="logo">✦</div>
+        <div>
+          <h1>Career Browser</h1>
+          <small>admin console</small>
+        </div>
+      </div>
+      <nav>
+        <ul>
+          <li><a data-route="dashboard" class="active"><span>📊 Dashboard</span></a></li>
+          <li><a data-route="catalogue"><span>📚 Catalogue</span></a></li>
+          <li><a data-route="pipeline"><span>⚙️ Pipeline</span></a></li>
+          <li><a data-route="logs"><span>📜 Activity log</span></a></li>
+          <li><a data-route="theme"><span>🎨 Theme</span></a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="dot" id="dot-side"></span>
+        <span id="pipeline-summary">pipeline idle</span>
+      </div>
+    </aside>
+
+    <main>
+      <!-- ── DASHBOARD ────────────────────────────────── -->
+      <section data-page="dashboard">
+        <div class="page-head">
+          <div>
+            <h2>Dashboard</h2>
+            <p>Snapshot of your catalogue. The pipeline runs in the background and fills in details automatically.</p>
+          </div>
+          <div class="pill-btns">
+            <button id="qa-start" class="green">▶ Start pipeline</button>
+            <button id="qa-stop" class="ghost">■ Stop</button>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat"><div class="label">Catalogue</div><div class="value" id="s-total">–</div><div class="sub" id="s-total-sub">professions</div></div>
+          <div class="stat green"><div class="label">Ready for users</div><div class="value" id="s-generated">–</div><div class="sub">fully generated</div></div>
+          <div class="stat orange"><div class="label">In queue</div><div class="value" id="s-pending">–</div><div class="sub">awaiting generation</div></div>
+          <div class="stat accent"><div class="label">Pipeline</div><div class="value" id="s-running"><span class="dot"></span><span>idle</span></div><div class="sub" id="s-current">no active task</div></div>
+          <div class="stat"><div class="label">Generated this session</div><div class="value" id="s-this-session">0</div><div class="sub">since boot</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Recent activity</h3>
+          <p class="panel-sub">Live tail of the pipeline log.</p>
+          <div class="log" id="log-mini"></div>
+        </div>
+      </section>
+
+      <!-- ── CATALOGUE ────────────────────────────────── -->
+      <section data-page="catalogue" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Catalogue</h2>
+            <p>Every profession in the database. Only those marked “Generated” are visible to app users.</p>
+          </div>
+          <div class="pill-btns">
+            <button id="cat-add">+ Add profession</button>
+            <button id="cat-refresh" class="ghost">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <input id="filter" placeholder="Search by name, category, slug…" />
+          <select id="filter-status">
+            <option value="all">All</option>
+            <option value="generated">Generated</option>
+            <option value="pending">Pending</option>
+          </select>
+          <select id="filter-category">
+            <option value="">All categories</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Name / slug</th>
+                <th>Category</th>
+                <th>Poster</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+
+        <div class="pager" id="pager">
+          <span class="pager-info" id="pager-info"></span>
+          <div class="pager-buttons">
+            <button id="page-prev" class="ghost" type="button">‹ Prev</button>
+            <span id="page-pages"></span>
+            <button id="page-next" class="ghost" type="button">Next ›</button>
+            <select id="page-size" style="width:auto;">
+              <option value="10">10 / page</option>
+              <option value="20" selected>20 / page</option>
+              <option value="50">50 / page</option>
+              <option value="100">100 / page</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PIPELINE ────────────────────────────────── -->
+      <section data-page="pipeline" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Autopilot pipeline</h2>
+            <p>Turn it on and the backend will continuously generate pending professions, optionally inviting Gemini to suggest new ones.</p>
+          </div>
+          <div class="pill-btns">
+            <button id="pl-start" class="green">▶ Start</button>
+            <button id="pl-stop" class="ghost">■ Stop</button>
+            <button id="pl-run-once" class="ghost">Run one tick</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Status</h3>
+          <div class="grid-3" style="margin-top: 14px;">
+            <div>
+              <div class="label" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">State</div>
+              <div style="font-weight:700;font-size:18px;margin-top:4px;" id="pl-state"><span class="dot"></span>idle</div>
+            </div>
+            <div>
+              <div class="label" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Currently generating</div>
+              <div style="font-weight:600;font-size:15px;margin-top:4px;" id="pl-current">—</div>
+            </div>
+            <div>
+              <div class="label" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Last error</div>
+              <div style="font-weight:500;font-size:13px;margin-top:4px;color:var(--red);" id="pl-error">none</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Configuration</h3>
+          <p class="panel-sub">Changes save instantly. They take effect on the next tick.</p>
+          <div class="grid-2">
+            <label class="field"><b>Rate limit (seconds between generations)</b>
+              <input type="number" id="cfg-rate" min="0" max="600" />
+              <span class="helper">Higher = slower, but safer for API quotas.</span>
+            </label>
+            <label class="field"><b>Target catalogue size</b>
+              <input type="number" id="cfg-target" min="20" max="1000" />
+              <span class="helper">When auto-discover is on, pipeline grows the catalogue until this size.</span>
+            </label>
+          </div>
+
+          <div class="grid-2" style="margin-top: 14px;">
+            <div class="row-spread" style="background: var(--bg-1); padding: 12px 14px; border-radius: 10px;">
+              <div>
+                <b style="font-size:14px;">Auto-discover</b>
+                <div class="helper">Ask Gemini for new profession ideas when the queue runs dry.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="cfg-auto-discover"><span class="slider"></span></label>
+            </div>
+            <div class="row-spread" style="background: var(--bg-1); padding: 12px 14px; border-radius: 10px;">
+              <div>
+                <b style="font-size:14px;">Schedule window</b>
+                <div class="helper">Run only between certain hours.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="cfg-schedule"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 14px;">
+            <label class="field"><b>Schedule: start hour</b>
+              <input type="number" id="cfg-start-hour" min="0" max="23" />
+            </label>
+            <label class="field"><b>Schedule: end hour</b>
+              <input type="number" id="cfg-end-hour" min="0" max="23" />
+              <span class="helper">24-hour clock. End hour is exclusive.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Manual actions</h3>
+          <p class="panel-sub">Run independent of the pipeline. Useful when you want to top up the catalogue.</p>
+          <div class="pill-btns">
+            <button id="act-discover" class="warn">✨ Discover 6 new professions</button>
+            <button id="act-seed" class="ghost">Re-run seed list</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── LOGS ────────────────────────────────────── -->
+      <section data-page="logs" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Activity log</h2>
+            <p>Every generation, discovery, error, and pause. Newest first.</p>
+          </div>
+          <div class="pill-btns">
+            <button id="log-refresh" class="ghost">↻ Refresh</button>
+            <button id="log-clear" class="danger">🗑 Clear log</button>
+          </div>
+        </div>
+        <div class="log" id="log-full" style="max-height: none;"></div>
+        <div class="pager">
+          <span class="pager-info" id="log-pager-info"></span>
+          <div class="pager-buttons">
+            <button id="log-prev" class="ghost" type="button">‹ Prev</button>
+            <span id="log-pages"></span>
+            <button id="log-next" class="ghost" type="button">Next ›</button>
+            <select id="log-page-size" style="width:auto;">
+              <option value="50" selected>50 / page</option>
+              <option value="100">100 / page</option>
+              <option value="200">200 / page</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── THEME ───────────────────────────────────── -->
+      <section data-page="theme" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>App theme</h2>
+            <p>Live-control the mobile app's palette, typography and shape. Saved themes propagate to users on their next launch.</p>
+          </div>
+          <div class="pill-btns">
+            <button id="theme-save" class="green">💾 Save &amp; publish</button>
+            <button id="theme-reset" class="ghost">↺ Reset to defaults</button>
+          </div>
+        </div>
+
+        <div class="theme-layout">
+          <!-- Editor -->
+          <div>
+            <div class="panel">
+              <h3>Typography &amp; shape</h3>
+              <p class="panel-sub">Affects every text and surface in the app.</p>
+              <div class="grid-2">
+                <label class="field"><b>Font family</b>
+                  <select id="tk-fontFamily"></select>
+                </label>
+                <label class="field"><b>Heading weight</b>
+                  <select id="tk-headingWeight">
+                    <option value="500">500 — Medium</option>
+                    <option value="600">600 — Semibold</option>
+                    <option value="700">700 — Bold</option>
+                    <option value="800">800 — Extra Bold</option>
+                  </select>
+                </label>
+                <label class="field"><b>Body weight</b>
+                  <select id="tk-bodyWeight">
+                    <option value="300">300 — Light</option>
+                    <option value="400">400 — Regular</option>
+                    <option value="500">500 — Medium</option>
+                  </select>
+                </label>
+                <label class="field"><b>Text scale</b>
+                  <div class="number-row">
+                    <input type="range" id="tk-scale" min="0.85" max="1.25" step="0.05" />
+                    <span class="val" id="tk-scale-val">1.0</span>
+                  </div>
+                </label>
+              </div>
+              <div class="grid-2" style="margin-top:14px;">
+                <label class="field"><b>Small radius</b>
+                  <div class="number-row">
+                    <input type="range" id="tk-radiusSmall" min="0" max="24" step="1" />
+                    <span class="val" id="tk-radiusSmall-val">0</span>
+                  </div>
+                </label>
+                <label class="field"><b>Medium radius</b>
+                  <div class="number-row">
+                    <input type="range" id="tk-radiusMedium" min="0" max="40" step="1" />
+                    <span class="val" id="tk-radiusMedium-val">0</span>
+                  </div>
+                </label>
+                <label class="field"><b>Large radius</b>
+                  <div class="number-row">
+                    <input type="range" id="tk-radiusLarge" min="0" max="60" step="1" />
+                    <span class="val" id="tk-radiusLarge-val">0</span>
+                  </div>
+                </label>
+                <label class="field"><b>Border width</b>
+                  <div class="number-row">
+                    <input type="range" id="tk-borderWidth" min="0" max="4" step="0.2" />
+                    <span class="val" id="tk-borderWidth-val">0</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Colors</h3>
+              <p class="panel-sub">Hex (#RRGGBB or #AARRGGBB). Use the swatch or type a value.</p>
+
+              <div class="theme-group">
+                <h4>Canvas</h4>
+                <div class="color-grid" data-color-group="canvas"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Card — front (over poster)</h4>
+                <div class="color-grid" data-color-group="cardFront"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Card — back (details flip)</h4>
+                <div class="color-grid" data-color-group="cardBack"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Detail page</h4>
+                <div class="color-grid" data-color-group="detail"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Bottom nav</h4>
+                <div class="color-grid" data-color-group="nav"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Buttons &amp; chips</h4>
+                <div class="color-grid" data-color-group="buttons"></div>
+              </div>
+              <div class="theme-group">
+                <h4>Status</h4>
+                <div class="color-grid" data-color-group="status"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preview -->
+          <div class="phone-wrap">
+            <div class="phone-segments">
+              <button data-preview="front" class="active">Card front</button>
+              <button data-preview="back">Card back</button>
+              <button data-preview="detail">Detail page</button>
+            </div>
+            <div class="phone">
+              <div class="phone-screen" id="preview-screen"></div>
+            </div>
+            <div class="saved-info" id="theme-updated"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add modal -->
+  <dialog id="dlg-add">
+    <form method="dialog" id="form-add">
+      <h3>Add a profession</h3>
+      <p class="panel-sub">Pipeline will generate the rest automatically when it picks this up.</p>
+      <label class="field"><b>Slug</b>
+        <input name="slug" required pattern="[a-z0-9-]+" placeholder="data-analyst" />
+        <span class="helper">Lowercase, hyphens, no spaces.</span>
+      </label>
+      <label class="field"><b>Name</b>
+        <input name="name" required placeholder="Data Analyst" />
+      </label>
+      <label class="field"><b>Category</b>
+        <select name="category" required>
+          <option value="">Choose…</option>
+          <option>Healthcare</option>
+          <option>Engineering & Tech</option>
+          <option>Sciences</option>
+          <option>Creative & Media</option>
+          <option>Business & Finance</option>
+          <option>Public Service & Law</option>
+          <option>Hospitality & Trades</option>
+          <option>Environment & Agriculture</option>
+          <option>Emerging</option>
+        </select>
+      </label>
+      <label class="field"><b>Emoji</b><input name="emoji" placeholder="📊" maxlength="6" /></label>
+      <label class="field"><b>Short hint</b><input name="short_hint" placeholder="Turn raw data into business insight." /></label>
+      <div class="row">
+        <button type="button" class="ghost" id="cancel-add">Cancel</button>
+        <button type="submit">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const API = '/admin/api';
+    const state = {
+      rows: [], status: null, route: 'dashboard',
+      cat: { page: 1, pageSize: 20 },
+      log: { page: 1, pageSize: 50, total: 0 },
+    };
+
+    function toast(msg, kind = 'ok') {
+      const el = document.createElement('div');
+      el.className = `toast ${kind}`;
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (m) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])
+      );
+    }
+    function formatDate(s) {
+      if (!s) return '';
+      const d = new Date(s.replace(' ', 'T') + 'Z');
+      if (Number.isNaN(d.getTime())) return s;
+      return d.toLocaleString();
+    }
+    function formatTime(s) {
+      if (!s) return '';
+      const d = new Date(s.replace(' ', 'T') + 'Z');
+      if (Number.isNaN(d.getTime())) return s;
+      return d.toLocaleTimeString();
+    }
+    async function api(path, opts = {}) {
+      const r = await fetch(API + path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      });
+      const ct = r.headers.get('content-type') || '';
+      const body = ct.includes('application/json') ? await r.json() : await r.text();
+      if (!r.ok) throw new Error(body?.error || r.statusText);
+      return body;
+    }
+
+    // ── ROUTING ──────────────────────────────────────────────
+    document.querySelectorAll('nav a[data-route]').forEach((a) => {
+      a.addEventListener('click', () => navigate(a.dataset.route));
+    });
+    function navigate(route) {
+      state.route = route;
+      document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === route));
+      document.querySelectorAll('section[data-page]').forEach((s) => s.classList.toggle('hidden', s.dataset.page !== route));
+      if (route === 'catalogue') loadCatalogue();
+      if (route === 'pipeline') loadStatus();
+      if (route === 'logs') loadFullLog();
+      if (route === 'theme') loadTheme();
+    }
+
+    // ── STATUS / DASHBOARD ──────────────────────────────────
+    async function loadStatus() {
+      try {
+        state.status = await api('/pipeline');
+      } catch (e) {
+        toast(`status: ${e.message}`, 'err');
+        return;
+      }
+      renderStatus();
+    }
+    function renderStatus() {
+      const s = state.status;
+      if (!s) return;
+      const total = s.total;
+      const gen = total - s.pending;
+      const pending = s.pending;
+      const running = s.running;
+
+      // Sidebar dot
+      const dotSide = document.getElementById('dot-side');
+      dotSide.classList.toggle('running', running);
+      document.getElementById('pipeline-summary').textContent = running
+        ? (s.currentSlug ? `generating: ${s.currentSlug}` : 'running…')
+        : 'pipeline idle';
+
+      // Stat cards
+      document.getElementById('s-total').textContent = total;
+      document.getElementById('s-generated').textContent = gen;
+      document.getElementById('s-pending').textContent = pending;
+      document.getElementById('s-this-session').textContent = s.generatedCount;
+      const sRunning = document.getElementById('s-running');
+      sRunning.innerHTML = `<span class="dot${running ? ' running' : ''}"></span><span>${running ? 'running' : 'idle'}</span>`;
+      document.getElementById('s-current').textContent = s.currentSlug ?? 'no active task';
+
+      // Pipeline page
+      const plState = document.getElementById('pl-state');
+      plState.innerHTML = `<span class="dot${running ? ' running' : ''}"></span>${running ? 'Running' : 'Idle'}`;
+      document.getElementById('pl-current').textContent = s.currentSlug ?? '—';
+      document.getElementById('pl-error').textContent = s.lastError ?? 'none';
+
+      // Config form
+      const c = s.config;
+      const inputIfDifferent = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+      const checkIfDifferent = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.checked = !!v; };
+      inputIfDifferent('cfg-rate', c.rate_limit_seconds);
+      inputIfDifferent('cfg-target', c.target_catalog_size);
+      checkIfDifferent('cfg-auto-discover', c.auto_discover);
+      checkIfDifferent('cfg-schedule', c.schedule_enabled);
+      inputIfDifferent('cfg-start-hour', c.schedule_start_hour);
+      inputIfDifferent('cfg-end-hour', c.schedule_end_hour);
+    }
+
+    // ── CATALOGUE ───────────────────────────────────────────
+    async function loadCatalogue() {
+      try {
+        const { professions } = await api('/professions');
+        state.rows = professions;
+      } catch (e) {
+        toast(`load: ${e.message}`, 'err');
+        return;
+      }
+      const cats = [...new Set(state.rows.map((r) => r.category))].sort();
+      const sel = document.getElementById('filter-category');
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">All categories</option>' +
+        cats.map((c) => `<option value="${escapeHtml(c)}"${c === currentVal ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      renderRows();
+    }
+    function renderRows() {
+      const term = document.getElementById('filter').value.toLowerCase().trim();
+      const status = document.getElementById('filter-status').value;
+      const cat = document.getElementById('filter-category').value;
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+
+      const rows = state.rows.filter((p) => {
+        if (status === 'generated' && !p.is_generated) return false;
+        if (status === 'pending' && p.is_generated) return false;
+        if (cat && p.category !== cat) return false;
+        if (!term) return true;
+        return p.slug.toLowerCase().includes(term) ||
+               p.name.toLowerCase().includes(term) ||
+               p.category.toLowerCase().includes(term);
+      });
+
+      const total = rows.length;
+      const pageSize = state.cat.pageSize;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (state.cat.page > totalPages) state.cat.page = totalPages;
+      const page = state.cat.page;
+      const start = (page - 1) * pageSize;
+      const slice = rows.slice(start, start + pageSize);
+
+      for (const p of slice) {
+        const tr = document.createElement('tr');
+        tr.dataset.slug = p.slug;
+        const posterHtml = p.poster_front_url
+          ? `<img class="poster-thumb" src="${escapeHtml(p.poster_front_url.startsWith('http') ? p.poster_front_url : p.poster_front_url)}" />`
+          : '<span style="color:var(--muted);">—</span>';
+        tr.innerHTML = `
+          <td class="emoji">${escapeHtml(p.emoji || '')}</td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml(p.name)}</div>
+            <div style="color:var(--muted);font-size:12px;">${escapeHtml(p.slug)}</div>
+          </td>
+          <td><span style="color:var(--muted);">${escapeHtml(p.category)}</span></td>
+          <td>${posterHtml}</td>
+          <td>${p.is_generated
+              ? '<span class="badge ok">●&nbsp;Ready</span>'
+              : '<span class="badge no">○&nbsp;Pending</span>'}</td>
+          <td style="color:var(--muted);font-size:12px;">${formatDate(p.updated_at)}</td>
+          <td class="actions">
+            <button data-act="regen">${p.is_generated ? 'Regenerate' : 'Queue'}</button>
+            <button data-act="view" class="ghost">View</button>
+            <button data-act="delete" class="danger">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      // ── pager ────
+      const info = document.getElementById('pager-info');
+      const pages = document.getElementById('page-pages');
+      const prev = document.getElementById('page-prev');
+      const next = document.getElementById('page-next');
+      if (total === 0) {
+        info.textContent = 'No matches.';
+      } else {
+        info.textContent = `Showing ${start + 1}–${Math.min(start + pageSize, total)} of ${total}`;
+      }
+      prev.disabled = page <= 1;
+      next.disabled = page >= totalPages;
+      // Page numbers (windowed: first, last, current ±2, with ellipses)
+      const win = new Set([1, totalPages, page, page - 1, page + 1, page - 2, page + 2]);
+      const nums = [...win].filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+      const parts = [];
+      let prevNum = 0;
+      for (const n of nums) {
+        if (n - prevNum > 1) parts.push('<span class="num" style="border:0;">…</span>');
+        parts.push(`<button class="num ${n === page ? 'active' : ''}" data-page="${n}" type="button">${n}</button>`);
+        prevNum = n;
+      }
+      pages.innerHTML = parts.join('');
+    }
+
+    function bindCataloguePager() {
+      document.getElementById('page-prev').addEventListener('click', () => { if (state.cat.page > 1) { state.cat.page--; renderRows(); } });
+      document.getElementById('page-next').addEventListener('click', () => { state.cat.page++; renderRows(); });
+      document.getElementById('page-pages').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-page]');
+        if (btn) { state.cat.page = Number(btn.dataset.page); renderRows(); }
+      });
+      document.getElementById('page-size').addEventListener('change', (e) => {
+        state.cat.pageSize = Number(e.target.value);
+        state.cat.page = 1;
+        renderRows();
+      });
+    }
+    bindCataloguePager();
+
+    document.getElementById('rows').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const slug = btn.closest('tr').dataset.slug;
+      const act = btn.dataset.act;
+      const tr = btn.closest('tr');
+      if (act === 'regen') {
+        tr.classList.add('busy');
+        try {
+          await api(`/professions/${encodeURIComponent(slug)}/regenerate`, { method: 'POST' });
+          toast(`Queued ${slug} for regeneration. Start the pipeline if it's not running.`);
+        } catch (e) {
+          toast(e.message, 'err');
+        }
+        tr.classList.remove('busy');
+        await loadCatalogue();
+      } else if (act === 'delete') {
+        if (!confirm(`Delete ${slug}? This cannot be undone.`)) return;
+        try {
+          await api(`/professions/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+          toast(`Deleted: ${slug}`);
+        } catch (e) {
+          toast(e.message, 'err');
+        }
+        await loadCatalogue();
+      } else if (act === 'view') {
+        try {
+          const { profession } = await api(`/professions/${encodeURIComponent(slug)}`);
+          const w = window.open('', '_blank');
+          w.document.write(`<pre style="background:#0b1020;color:#eef2ff;padding:20px;font-family:Consolas,monospace;">${escapeHtml(JSON.stringify(profession, null, 2))}</pre>`);
+        } catch (e) {
+          toast(e.message, 'err');
+        }
+      }
+    });
+
+    const resetAndRender = () => { state.cat.page = 1; renderRows(); };
+    document.getElementById('filter').addEventListener('input', resetAndRender);
+    document.getElementById('filter-status').addEventListener('change', resetAndRender);
+    document.getElementById('filter-category').addEventListener('change', resetAndRender);
+    document.getElementById('cat-refresh').addEventListener('click', loadCatalogue);
+
+    // ── Add dialog ──────────────────────────────────────────
+    const dlg = document.getElementById('dlg-add');
+    document.getElementById('cat-add').addEventListener('click', () => { dlg.querySelector('form').reset(); dlg.showModal(); });
+    document.getElementById('cancel-add').addEventListener('click', () => dlg.close());
+    document.getElementById('form-add').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      try {
+        await api('/professions', { method: 'POST', body: JSON.stringify(body) });
+        toast(`Added: ${body.slug}`);
+        dlg.close();
+        await loadCatalogue();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    // ── PIPELINE CONTROLS ───────────────────────────────────
+    async function startPipeline() {
+      try { await api('/pipeline/start', { method: 'POST' }); toast('Pipeline started.'); }
+      catch (e) { toast(e.message, 'err'); }
+      await loadStatus();
+    }
+    async function stopPipeline() {
+      try { await api('/pipeline/stop', { method: 'POST' }); toast('Pipeline stopped.'); }
+      catch (e) { toast(e.message, 'err'); }
+      await loadStatus();
+    }
+    document.getElementById('qa-start').addEventListener('click', startPipeline);
+    document.getElementById('qa-stop').addEventListener('click', stopPipeline);
+    document.getElementById('pl-start').addEventListener('click', startPipeline);
+    document.getElementById('pl-stop').addEventListener('click', stopPipeline);
+    document.getElementById('pl-run-once').addEventListener('click', async () => {
+      try { await api('/pipeline/run-once', { method: 'POST' }); toast('One tick complete.'); }
+      catch (e) { toast(e.message, 'err'); }
+      await loadStatus();
+    });
+
+    async function pushConfig(patch) {
+      try {
+        const { config } = await api('/pipeline', { method: 'PUT', body: JSON.stringify(patch) });
+        state.status && (state.status.config = config);
+      } catch (e) { toast(e.message, 'err'); }
+    }
+    ['cfg-rate', 'cfg-target', 'cfg-start-hour', 'cfg-end-hour'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const key = ({
+          'cfg-rate': 'rate_limit_seconds',
+          'cfg-target': 'target_catalog_size',
+          'cfg-start-hour': 'schedule_start_hour',
+          'cfg-end-hour': 'schedule_end_hour',
+        })[id];
+        pushConfig({ [key]: Number(e.target.value) });
+      });
+    });
+    ['cfg-auto-discover', 'cfg-schedule'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const key = id === 'cfg-auto-discover' ? 'auto_discover' : 'schedule_enabled';
+        pushConfig({ [key]: !!e.target.checked });
+      });
+    });
+    document.getElementById('act-discover').addEventListener('click', async () => {
+      try {
+        const r = await api('/pipeline/discover', { method: 'POST', body: JSON.stringify({ count: 6 }) });
+        toast(`Discovered ${r.added} new profession(s).`);
+      } catch (e) { toast(e.message, 'err'); }
+      await loadStatus(); if (state.route === 'catalogue') await loadCatalogue();
+    });
+    document.getElementById('act-seed').addEventListener('click', async () => {
+      try { await api('/seed', { method: 'POST' }); toast('Seed list applied.'); }
+      catch (e) { toast(e.message, 'err'); }
+      await loadStatus(); if (state.route === 'catalogue') await loadCatalogue();
+    });
+
+    // ── LOGS ────────────────────────────────────────────────
+    function renderLogRow(entry) {
+      return `<div class="row">
+        <span class="ts">${formatTime(entry.ts)}</span>
+        <span class="kind ${entry.kind}">${entry.kind}</span>
+        <span class="slug">${escapeHtml(entry.slug ?? '')}</span>
+        <span class="msg">${escapeHtml(entry.message ?? '')}</span>
+        <span class="ms">${entry.duration_ms != null ? (entry.duration_ms + 'ms') : ''}</span>
+      </div>`;
+    }
+    async function loadFullLog() {
+      try {
+        const { pageSize, page } = state.log;
+        const offset = (page - 1) * pageSize;
+        const r = await api(`/log?limit=${pageSize}&offset=${offset}`);
+        state.log.total = r.total;
+        const entries = r.entries;
+        document.getElementById('log-full').innerHTML = entries.map(renderLogRow).join('') ||
+          '<div class="row"><span class="msg" style="color:var(--muted);">no events yet</span></div>';
+
+        // Pager
+        const total = r.total;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if (state.log.page > totalPages) state.log.page = totalPages;
+        const info = document.getElementById('log-pager-info');
+        info.textContent = total === 0
+          ? 'No events yet.'
+          : `Showing ${offset + 1}–${Math.min(offset + pageSize, total)} of ${total}`;
+        document.getElementById('log-prev').disabled = state.log.page <= 1;
+        document.getElementById('log-next').disabled = state.log.page >= totalPages;
+        const win = new Set([1, totalPages, state.log.page, state.log.page - 1, state.log.page + 1]);
+        const nums = [...win].filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+        const parts = [];
+        let prevN = 0;
+        for (const n of nums) {
+          if (n - prevN > 1) parts.push('<span class="num" style="border:0;">…</span>');
+          parts.push(`<button class="num ${n === state.log.page ? 'active' : ''}" data-logpage="${n}" type="button">${n}</button>`);
+          prevN = n;
+        }
+        document.getElementById('log-pages').innerHTML = parts.join('');
+      } catch (e) { toast(e.message, 'err'); }
+    }
+    async function refreshMiniLog() {
+      try {
+        const r = await api('/log?limit=12');
+        const entries = r.entries;
+        document.getElementById('log-mini').innerHTML = entries.map(renderLogRow).join('') ||
+          '<div class="row"><span class="msg" style="color:var(--muted);">no events yet</span></div>';
+      } catch (_) {}
+    }
+    document.getElementById('log-refresh').addEventListener('click', () => { state.log.page = 1; loadFullLog(); });
+    document.getElementById('log-prev').addEventListener('click', () => {
+      if (state.log.page > 1) { state.log.page--; loadFullLog(); }
+    });
+    document.getElementById('log-next').addEventListener('click', () => {
+      state.log.page++; loadFullLog();
+    });
+    document.getElementById('log-pages').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-logpage]');
+      if (btn) { state.log.page = Number(btn.dataset.logpage); loadFullLog(); }
+    });
+    document.getElementById('log-page-size').addEventListener('change', (e) => {
+      state.log.pageSize = Number(e.target.value);
+      state.log.page = 1;
+      loadFullLog();
+    });
+    document.getElementById('log-clear').addEventListener('click', async () => {
+      if (!confirm('Delete all activity log entries? This cannot be undone.')) return;
+      try {
+        const r = await api('/log', { method: 'DELETE' });
+        toast(`Cleared ${r.deleted} entries.`);
+        state.log.page = 1;
+        await loadFullLog();
+        await refreshMiniLog();
+      } catch (e) { toast(e.message, 'err'); }
+    });
+
+    // ── THEME ───────────────────────────────────────────────
+    // Friendly labels + which group a color belongs to. Keys must match
+    // the schema in backend/src/theme.js.
+    const COLOR_FIELDS = [
+      // canvas
+      ['canvas', 'appBackground',       'App background',         'Main canvas / scaffold background'],
+      ['canvas', 'appBackgroundDeep',   'Canvas deep',            'Used for dividers, depth accents'],
+      ['canvas', 'appBackgroundSoft',   'Canvas soft',            'Subtle highlight tint of background'],
+      ['canvas', 'heading',             'Heading color',          'All H1/H2 text over the canvas'],
+      ['canvas', 'mutedOnPrimary',      'Muted on canvas',        'Sub-text / hints on canvas'],
+      ['canvas', 'bodyOnPrimary',       'Body on canvas',         'Paragraph text on canvas'],
+      // cardFront
+      ['cardFront', 'cardSurface',      'Card surface',           'Underlay color while poster loads'],
+      ['cardFront', 'cardBorder',       'Card border',            'Border around card front'],
+      ['cardFront', 'cardFrontHeading', 'Card heading',           'Profession name overlay on poster'],
+      // cardBack
+      ['cardBack', 'cardBackBg',        'Background',             'Back face background'],
+      ['cardBack', 'cardBackHeading',   'Heading',                'Profession name + section titles'],
+      ['cardBack', 'cardBackBody',      'Body text',              'Description / responsibilities'],
+      ['cardBack', 'cardBackAccent',    'Accent',                 'Bullets, "What we do?" label'],
+      // detail
+      ['detail', 'detailBg',            'Background',             'Profession detail page background'],
+      ['detail', 'detailHeading',       'Heading',                'All H1/H2 on detail page'],
+      ['detail', 'detailBody',          'Body text',              'Paragraph text on detail page'],
+      ['detail', 'detailSectionAccent', 'Section accent',         'Section dividers / chips on detail'],
+      // nav
+      ['nav', 'navBarBg',               'Background',             'Bottom navigation bar background'],
+      ['nav', 'navBarActive',           'Active icon',            'Selected destination icon/label'],
+      ['nav', 'navBarInactive',         'Inactive icon',          'Unselected destinations'],
+      // buttons + chips
+      ['buttons', 'buttonBg',           'Button background',      'Primary FilledButton background'],
+      ['buttons', 'buttonFg',           'Button foreground',      'Primary FilledButton text/icon'],
+      ['buttons', 'chipBg',             'Chip background',        'Category chips'],
+      ['buttons', 'chipFg',             'Chip foreground',        'Category chip text'],
+      // status
+      ['status', 'error',               'Error',                  'Errors, destructive actions'],
+      ['status', 'success',             'Success',                'Success states'],
+    ];
+
+    const themeState = {
+      current: null,
+      defaults: null,
+      fonts: [],
+      previewMode: 'front',
+      saving: false,
+    };
+
+    function normalizeHex(v) {
+      if (typeof v !== 'string') return '#000000';
+      let s = v.trim().toUpperCase();
+      if (!s.startsWith('#')) s = '#' + s;
+      return s;
+    }
+
+    // Convert #AARRGGBB (Flutter-friendly) -> #RRGGBB for <input type=color>.
+    function toRgbHex(v) {
+      const s = normalizeHex(v);
+      if (s.length === 9) return '#' + s.slice(3);
+      return s;
+    }
+
+    function buildColorRows() {
+      const groups = {};
+      for (const [group, key, label, hint] of COLOR_FIELDS) {
+        (groups[group] = groups[group] || []).push({ key, label, hint });
+      }
+      for (const [group, items] of Object.entries(groups)) {
+        const container = document.querySelector(`[data-color-group="${group}"]`);
+        if (!container) continue;
+        container.innerHTML = items.map((it) => `
+          <div class="color-row" data-row="${it.key}" title="${escapeHtml(it.hint)}">
+            <input type="color" data-color="${it.key}" />
+            <div class="label">
+              <b>${escapeHtml(it.label)}</b>
+              <span class="hex" data-hex-display="${it.key}">#000000</span>
+            </div>
+            <input type="text" data-hex="${it.key}" maxlength="9" />
+          </div>
+        `).join('');
+      }
+
+      document.querySelectorAll('[data-color]').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          const key = e.target.dataset.color;
+          const v = e.target.value.toUpperCase();
+          themeState.current.colors[key] = v;
+          const tex = document.querySelector(`[data-hex="${key}"]`);
+          if (tex) tex.value = v;
+          const dis = document.querySelector(`[data-hex-display="${key}"]`);
+          if (dis) dis.textContent = v;
+          renderPreview();
+        });
+      });
+      document.querySelectorAll('[data-hex]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          const key = e.target.dataset.hex;
+          const v = normalizeHex(e.target.value);
+          if (!/^#(?:[0-9A-F]{6}|[0-9A-F]{8})$/.test(v)) {
+            toast(`Invalid hex for ${key}`, 'err');
+            e.target.value = themeState.current.colors[key];
+            return;
+          }
+          themeState.current.colors[key] = v;
+          e.target.value = v;
+          const sw = document.querySelector(`[data-color="${key}"]`);
+          if (sw) sw.value = toRgbHex(v);
+          const dis = document.querySelector(`[data-hex-display="${key}"]`);
+          if (dis) dis.textContent = v;
+          renderPreview();
+        });
+      });
+    }
+
+    function bindNumberControls() {
+      const numKeys = [
+        ['scale', 'typography'],
+        ['radiusSmall', 'shape'],
+        ['radiusMedium', 'shape'],
+        ['radiusLarge', 'shape'],
+        ['borderWidth', 'shape'],
+      ];
+      for (const [k, group] of numKeys) {
+        const el = document.getElementById(`tk-${k}`);
+        if (!el) continue;
+        el.addEventListener('input', () => {
+          const v = Number(el.value);
+          themeState.current[group][k] = v;
+          const lbl = document.getElementById(`tk-${k}-val`);
+          if (lbl) lbl.textContent = (k === 'scale' || k === 'borderWidth') ? v.toFixed(2) : String(v);
+          renderPreview();
+        });
+      }
+    }
+
+    function bindSelectControls() {
+      document.getElementById('tk-fontFamily').addEventListener('change', (e) => {
+        themeState.current.typography.fontFamily = e.target.value;
+        ensureGoogleFontLoaded(e.target.value);
+        renderPreview();
+      });
+      document.getElementById('tk-headingWeight').addEventListener('change', (e) => {
+        themeState.current.typography.headingWeight = Number(e.target.value);
+        renderPreview();
+      });
+      document.getElementById('tk-bodyWeight').addEventListener('change', (e) => {
+        themeState.current.typography.bodyWeight = Number(e.target.value);
+        renderPreview();
+      });
+    }
+
+    const loadedFonts = new Set();
+    function ensureGoogleFontLoaded(family) {
+      if (loadedFonts.has(family)) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      const fam = family.replace(/\s+/g, '+');
+      link.href = `https://fonts.googleapis.com/css2?family=${fam}:wght@300;400;500;600;700;800&display=swap`;
+      document.head.appendChild(link);
+      loadedFonts.add(family);
+    }
+
+    function paintAllInputsFromState() {
+      const c = themeState.current.colors;
+      for (const key of Object.keys(c)) {
+        const sw = document.querySelector(`[data-color="${key}"]`);
+        const tx = document.querySelector(`[data-hex="${key}"]`);
+        const dis = document.querySelector(`[data-hex-display="${key}"]`);
+        if (sw) sw.value = toRgbHex(c[key]);
+        if (tx) tx.value = c[key];
+        if (dis) dis.textContent = c[key];
+      }
+      const t = themeState.current.typography;
+      document.getElementById('tk-fontFamily').value = t.fontFamily;
+      document.getElementById('tk-headingWeight').value = String(t.headingWeight);
+      document.getElementById('tk-bodyWeight').value = String(t.bodyWeight);
+      document.getElementById('tk-scale').value = String(t.scale);
+      document.getElementById('tk-scale-val').textContent = t.scale.toFixed(2);
+      const s = themeState.current.shape;
+      for (const k of ['radiusSmall', 'radiusMedium', 'radiusLarge', 'borderWidth']) {
+        document.getElementById(`tk-${k}`).value = String(s[k]);
+        const v = document.getElementById(`tk-${k}-val`);
+        if (v) v.textContent = (k === 'borderWidth') ? Number(s[k]).toFixed(2) : String(s[k]);
+      }
+      ensureGoogleFontLoaded(t.fontFamily);
+    }
+
+    function renderPreview() {
+      const screen = document.getElementById('preview-screen');
+      if (!screen || !themeState.current) return;
+      const c = themeState.current.colors;
+      const t = themeState.current.typography;
+      const s = themeState.current.shape;
+
+      const font = `'${t.fontFamily}', system-ui, sans-serif`;
+      const headingW = t.headingWeight;
+      const bodyW = t.bodyWeight;
+      const scale = t.scale;
+      const radius = s.radiusLarge;
+      const radiusMd = s.radiusMedium;
+      const radiusSm = s.radiusSmall;
+      const border = s.borderWidth;
+
+      const mode = themeState.previewMode;
+
+      let html = '';
+      if (mode === 'front') {
+        screen.style.background = c.appBackground;
+        html = `
+          <div style="flex:1; padding: 18px 16px; display:flex; flex-direction:column; gap:10px; font-family:${font}">
+            <div style="font-weight:${headingW}; color:${c.heading}; font-size:${22 * scale}px; line-height:1.15;">Discover</div>
+            <div style="font-weight:${bodyW}; color:${c.mutedOnPrimary}; font-size:${12 * scale}px;">Swipe through professions</div>
+            <div style="flex:1; border-radius:${radius}px; background:linear-gradient(155deg,#FFD3A5,#FD6585); position:relative; overflow:hidden; box-shadow: 0 10px 24px rgba(0,0,0,0.2); margin-top:8px;">
+              <div style="position:absolute; inset:0; background:linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.45) 90%, rgba(0,0,0,0.85));"></div>
+              <div style="position:absolute; top:14px; left:14px; padding:5px 10px; background:${c.chipBg}; color:${c.chipFg}; border-radius:999px; font-weight:600; font-size:${11 * scale}px;">Sciences</div>
+              <div style="position:absolute; bottom:18px; left:16px; right:16px; color:${c.cardFrontHeading}; font-weight:${headingW}; font-size:${30 * scale}px; line-height:1.05;">Marine Biologist</div>
+            </div>
+          </div>
+          ${renderNav(c, font, headingW, bodyW, scale)}`;
+      } else if (mode === 'back') {
+        screen.style.background = c.appBackground;
+        html = `
+          <div style="flex:1; padding: 18px 16px; display:flex; flex-direction:column; gap:10px; font-family:${font}">
+            <div style="flex:1; border-radius:${radius}px; background:${c.cardBackBg}; border:${border}px solid ${c.cardBorder}; padding:16px; box-shadow: 0 10px 24px rgba(0,0,0,0.2); display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span style="font-size:${28 * scale}px;">🌊</span>
+                <div>
+                  <div style="font-weight:${headingW}; color:${c.cardBackHeading}; font-size:${16 * scale}px;">Marine Biologist</div>
+                  <div style="color:${c.cardBackBody}; opacity:.6; font-size:${10.5 * scale}px;">Sciences</div>
+                </div>
+              </div>
+              <div style="color:${c.cardBackAccent}; font-weight:700; font-size:${10.5 * scale}px; letter-spacing:0.5px; text-transform:uppercase;">What we do?</div>
+              <div style="color:${c.cardBackBody}; font-weight:${bodyW}; font-size:${12 * scale}px; line-height:1.45;">Study ocean ecosystems and the species living in them — from coral reefs to deep-sea trenches.</div>
+              <div style="color:${c.cardBackAccent}; font-weight:700; font-size:${10.5 * scale}px; letter-spacing:0.5px; text-transform:uppercase; margin-top:4px;">Day-to-day</div>
+              <ul style="list-style:none; padding:0; display:flex; flex-direction:column; gap:5px; color:${c.cardBackBody}; font-size:${11.5 * scale}px;">
+                <li style="display:flex; gap:8px;"><span style="width:6px; height:6px; background:${c.cardBackAccent}; border-radius:99px; margin-top:5px;"></span>Conduct underwater surveys</li>
+                <li style="display:flex; gap:8px;"><span style="width:6px; height:6px; background:${c.cardBackAccent}; border-radius:99px; margin-top:5px;"></span>Analyze water samples</li>
+                <li style="display:flex; gap:8px;"><span style="width:6px; height:6px; background:${c.cardBackAccent}; border-radius:99px; margin-top:5px;"></span>Publish research findings</li>
+              </ul>
+              <div style="flex:1;"></div>
+              <button style="background:${c.buttonBg}; color:${c.buttonFg}; font-weight:700; border:0; border-radius:${radiusMd}px; padding:11px; font-family:${font}; font-size:${12.5 * scale}px;">✨ Explore</button>
+            </div>
+          </div>
+          ${renderNav(c, font, headingW, bodyW, scale)}`;
+      } else {
+        screen.style.background = c.detailBg;
+        html = `
+          <div style="flex:1; overflow:hidden; display:flex; flex-direction:column; font-family:${font};">
+            <div style="height:120px; background: linear-gradient(135deg, ${c.appBackgroundSoft}, ${c.appBackgroundDeep}); position:relative;">
+              <div style="position:absolute; bottom:10px; left:14px; color:${c.detailHeading}; font-weight:${headingW}; font-size:${22 * scale}px;">Marine Biologist</div>
+            </div>
+            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:8px;">
+              <div style="color:${c.detailSectionAccent}; font-weight:700; font-size:${10 * scale}px; letter-spacing:0.5px; text-transform:uppercase;">Overview</div>
+              <div style="color:${c.detailBody}; font-weight:${bodyW}; font-size:${12.5 * scale}px; line-height:1.5;">Marine biologists study how life thrives below the waves, from microscopic plankton to whales — fieldwork is hands-on and travels far.</div>
+              <div style="color:${c.detailSectionAccent}; font-weight:700; font-size:${10 * scale}px; letter-spacing:0.5px; text-transform:uppercase; margin-top:6px;">Salary in India</div>
+              <div style="color:${c.detailBody}; font-weight:${bodyW}; font-size:${12 * scale}px; line-height:1.5;">Entry ₹3–6 LPA · Mid ₹8–15 LPA · Senior ₹20+ LPA</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                <div style="padding:3px 9px; border-radius:99px; background:${c.chipBg}; color:${c.chipFg}; font-size:${11 * scale}px; font-weight:600;">SCUBA cert</div>
+                <div style="padding:3px 9px; border-radius:99px; background:${c.chipBg}; color:${c.chipFg}; font-size:${11 * scale}px; font-weight:600;">Statistics</div>
+                <div style="padding:3px 9px; border-radius:99px; background:${c.chipBg}; color:${c.chipFg}; font-size:${11 * scale}px; font-weight:600;">Patience</div>
+              </div>
+            </div>
+          </div>
+          ${renderNav(c, font, headingW, bodyW, scale)}`;
+      }
+      screen.innerHTML = html;
+    }
+
+    function renderNav(c, font, headingW, bodyW, scale) {
+      return `
+        <div style="background:${c.navBarBg}; padding:8px 18px; display:flex; gap:32px; justify-content:space-around; align-items:center; border-top:1px solid rgba(0,0,0,0.07); font-family:${font};">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:2px; color:${c.navBarActive}; font-weight:${headingW}; font-size:${10 * scale}px;"><span style="font-size:18px;">◧</span>Discover</div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:2px; color:${c.navBarInactive}; font-weight:${bodyW}; font-size:${10 * scale}px;"><span style="font-size:18px;">♡</span>Interests</div>
+        </div>`;
+    }
+
+    async function loadTheme() {
+      try {
+        const r = await api('/theme');
+        themeState.current = r.theme;
+        themeState.defaults = r.defaults;
+        themeState.fonts = r.fontFamilies;
+        // Populate font dropdown once.
+        const sel = document.getElementById('tk-fontFamily');
+        if (sel && !sel.options.length) {
+          for (const f of r.fontFamilies) {
+            const opt = document.createElement('option');
+            opt.value = f; opt.textContent = f;
+            sel.appendChild(opt);
+          }
+        }
+        if (!document.querySelector('[data-color]')) {
+          buildColorRows();
+          bindNumberControls();
+          bindSelectControls();
+        }
+        paintAllInputsFromState();
+        renderPreview();
+        document.getElementById('theme-updated').textContent =
+          r.updated_at ? `Last saved: ${formatDate(r.updated_at)}` : 'Using bundled defaults';
+      } catch (e) {
+        toast(`theme: ${e.message}`, 'err');
+      }
+    }
+
+    document.querySelectorAll('[data-preview]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        themeState.previewMode = btn.dataset.preview;
+        document.querySelectorAll('[data-preview]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderPreview();
+      });
+    });
+
+    document.getElementById('theme-save').addEventListener('click', async () => {
+      if (themeState.saving || !themeState.current) return;
+      themeState.saving = true;
+      try {
+        const r = await api('/theme', {
+          method: 'PUT',
+          body: JSON.stringify(themeState.current),
+        });
+        themeState.current = r.theme;
+        paintAllInputsFromState();
+        renderPreview();
+        document.getElementById('theme-updated').textContent =
+          `Last saved: ${formatDate(r.updated_at)}`;
+        toast('Theme saved — users will see it on next launch.');
+      } catch (e) {
+        toast(`save: ${e.message}`, 'err');
+      } finally {
+        themeState.saving = false;
+      }
+    });
+
+    document.getElementById('theme-reset').addEventListener('click', async () => {
+      if (!confirm('Reset the app theme to bundled defaults?')) return;
+      try {
+        const r = await api('/theme/reset', { method: 'POST' });
+        themeState.current = r.theme;
+        paintAllInputsFromState();
+        renderPreview();
+        document.getElementById('theme-updated').textContent = 'Using bundled defaults';
+        toast('Theme reset to defaults.');
+      } catch (e) {
+        toast(`reset: ${e.message}`, 'err');
+      }
+    });
+
+    // ── Poll loop ───────────────────────────────────────────
+    async function tick() {
+      await loadStatus();
+      await refreshMiniLog();
+      if (state.route === 'logs') await loadFullLog();
+    }
+    tick();
+    setInterval(tick, 4000);
+    loadCatalogue();
+  </script>
+</body>
+</html>

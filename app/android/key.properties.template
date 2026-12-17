@@ -1,0 +1,8 @@
+# Copy this file to `key.properties` (same directory) and fill in real values.
+# The release Gradle build reads these to sign the production APK / AAB.
+# If `key.properties` is missing the build falls back to the debug signing
+# config so other developers / CI can still produce a debug-signed APK.
+storePassword=CHANGEME
+keyPassword=CHANGEME
+keyAlias=careerbrowser
+storeFile=release-key.jks

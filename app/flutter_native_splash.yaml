@@ -1,0 +1,15 @@
+flutter_native_splash:
+  # Violet brand gradient background with ONLY the icon (no text logo)
+  color: "#7C5CFF"
+  image: assets/branding/cinute_icon.png
+
+  # Android 12+ splash API
+  android_12:
+    color: "#7C5CFF"
+    image: assets/branding/cinute_icon.png
+    icon_background_color: "#7C5CFF"
+
+  android: true
+  ios: false
+  web: false
+  fullscreen: false

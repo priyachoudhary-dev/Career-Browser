@@ -1,0 +1,19 @@
+# Repo-root ignores.
+# Most ignores live under app/.gitignore; the entries here defend against an
+# accidental `git add` from the repo root that could otherwise leak secrets.
+
+# Android signing — never commit the keystore or its password.
+app/android/key.properties
+app/android/release-key.jks
+app/android/app/release-key.jks
+
+# Environment files
+app/.env
+!app/.env.example
+
+# Logs / scratch
+logs/
+*.log
+
+# Local editor / assistant settings (not meant for the repo)
+.claude/settings.local.json

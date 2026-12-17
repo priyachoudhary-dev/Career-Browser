@@ -1,0 +1,53 @@
+name: career_browser
+description: "AI-powered career discovery for students. Swipe through professions and learn what each life looks like."
+publish_to: 'none'
+version: 0.2.0+1
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  appinio_swiper: ^2.1.1
+  flip_card: ^0.7.0
+  flutter_markdown: ^0.7.7
+  google_fonts: ^8.1.0
+  flutter_dotenv: ^6.0.1
+  url_launcher: ^6.3.2
+  shared_preferences: ^2.5.0
+  cached_network_image: ^3.4.1
+  share_plus: ^11.0.0
+  package_info_plus: ^9.0.0
+  connectivity_plus: ^7.0.0
+  sentry_flutter: ^9.0.0
+  pdf: ^3.11.0
+  printing: ^5.13.0
+  flutter_local_notifications: ^18.0.0
+  timezone: ^0.9.4
+  path_provider: ^2.1.5
+  # flutter_native_splash must live in `dependencies` (not dev_dependencies)
+  # because Flutter's release build excludes dev-dep plugins from the Android
+  # classpath, which breaks the auto-generated GeneratedPluginRegistrant.java
+  # entry the package installs. The runtime overhead is negligible (~tens of KB).
+  flutter_native_splash: ^2.4.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
+    - assets/branding/cinute_logo.png
+    - assets/branding/cinute_icon.png
+    - assets/branding/cinute_logo_full.png
+    - assets/branding/cinute_logo_white.png
+    - assets/branding/cinute_icon_padded.png
+
