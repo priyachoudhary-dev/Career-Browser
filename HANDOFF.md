@@ -131,7 +131,7 @@ Career-Browser/
 1. **Deploy backend to AWS** — HTTPS public URL; SQLite DB + posters must persist across restarts/deploys. (Currently configured only for Fly.io.)
 2. **Publish to Google Play Store** (Android).
 3. **Publish to Apple App Store** (iOS).
-4. **Create a proper Android upload keystore** — release is currently signed with the **debug** key (`app/android/app/build.gradle.kts`). `key.properties` + `release-key.jks` are gitignored / not in repo.
+4. **Back up the existing Android upload keystore** — a Cinute keystore (alias `careerbrowser`, created 14 Jun 2026) now sits in `app/android/` on the Mac (gitignored, not in repo; details in §8). Back it up to a company vault and confirm whether it is already registered in Play Console. Without `key.properties`, release builds silently fall back to the **debug** key.
 5. **Generate the iOS project** — no `app/ios/` Runner project exists yet; needs `flutter create --platforms=ios .` + a **Mac + Xcode**.
 6. **Rotate the Gemini API key** before go-live — the dev key was pasted in chat earlier. Rotate at https://aistudio.google.com/apikey. The Gemini key must stay **server-side only** — never ship it in the Flutter app (it would be extractable).
 
@@ -566,13 +566,25 @@ flutter build apk --release --dart-define=API_BASE_URL=https://<aws-host>
 
 This publishes the Flutter app (`applicationId` / `namespace` = `com.careerbrowser.career_browser`, current `version: 0.2.0+1`) as a signed Android App Bundle (`.aab`) to Google Play.
 
-**Current signing state:** release builds are signed with the **debug key**. The Gradle wiring for a real upload key is *already in place* in `app/android/app/build.gradle.kts` — it loads `android/key.properties` if that file exists and uses the `release` signing config; if the file is absent it falls back to the debug key. So you do **not** need to edit Gradle. You only need to (a) create the keystore, (b) create `key.properties`, and then release builds sign with the upload key automatically.
+**Current signing state (updated 17 Dec 2026): an upload keystore already exists.** It was found in an old local copy on the Mac and moved into the project's gitignored path, where Gradle picks it up:
+
+| Item | Value |
+|---|---|
+| Files | `app/android/release-key.jks` + `app/android/key.properties` (both gitignored, **not in the repo**; currently only on the Mac at `~/Documents/Github/Career-Browser`) |
+| Alias | `careerbrowser` |
+| Owner (DN) | `CN=Cinute InfoMedia, OU=Career Browser, O=Cinute InfoMedia, L=Pune, ST=Maharashtra, C=IN` |
+| Created / valid until | 14 Jun 2026 → 30 Oct 2053 |
+| Cert SHA-256 | `F9:3B:A7:76:A0:CE:DA:29:8B:32:4A:19:AD:49:3E:57:97:BA:CA:98:05:6F:47:B6:F9:F2:25:F0:E8:C3:BC:C8` |
+
+- The store password in `key.properties` was verified against the keystore. `key.properties` has Windows (CRLF) line endings; Gradle's `Properties.load` handles that, but strip `\r` if you read it with shell tools.
+- **Open questions before the first Play upload:** (1) back the keystore + passwords up to a company vault — this Mac is the only copy; (2) confirm whether this key was ever registered in Play Console. If an app already exists there, the upload must use this exact key (compare the SHA-256 above with Play Console → App integrity).
+- The Gradle wiring is in `app/android/app/build.gradle.kts`: it loads `android/key.properties` when present and uses the `release` signing config; when the file is absent it **silently falls back to the debug key**. Always confirm the `.aab` is signed with `careerbrowser` (step 4) before uploading.
 
 > Prerequisites: a reachable **HTTPS** AWS backend URL (§7), the app icon/splash (already configured), and a Google Play Console account.
 
-### 1. Generate a release upload keystore (`keytool`)
+### 1. (Only if the keystore is lost or never used) Generate a new upload keystore (`keytool`)
 
-Run once, from `D:\Code\Learning\Tinder\Career-Browser-portable\app\android` (Windows / PowerShell). `keytool` ships with the JDK that Flutter uses; if it is not on PATH, use the full path, e.g. `& "$env:JAVA_HOME\bin\keytool.exe"`.
+Skip steps 1–2 while the existing `careerbrowser` keystore above is available. Run once, from `D:\Code\Learning\Tinder\Career-Browser-portable\app\android` (Windows / PowerShell). `keytool` ships with the JDK that Flutter uses; if it is not on PATH, use the full path, e.g. `& "$env:JAVA_HOME\bin\keytool.exe"`.
 
 ```powershell
 cd D:\Code\Learning\Tinder\Career-Browser-portable\app\android
@@ -586,7 +598,7 @@ keytool -genkeypair -v `
 - You will be prompted for a **store password**, a **key password** (you can reuse the store password), and a distinguished name (org / locality). Record these in a password manager — **losing this keystore means you can never ship an update under the same app** (unless enrolled in Play App Signing key reset).
 - This writes `release-key.jks` into `app/android/`. That file is **gitignored** (along with `key.properties`) — confirm it never gets committed.
 
-### 2. Create `android/key.properties`
+### 2. (Only with a new keystore) Create `android/key.properties`
 
 Create `D:\Code\Learning\Tinder\Career-Browser-portable\app\android\key.properties` (this exact path — Gradle reads `rootProject.file("key.properties")`):
 
@@ -629,7 +641,7 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://<your-aws-h
 ```
 
 - Replace `<your-aws-https-url>` with the real HTTPS endpoint of the deployed AWS backend (no trailing slash), e.g. `https://api.careerbrowser.example.com`. It must be HTTPS and reachable from the public internet — a release build will **not** talk to plain `http://`.
-- Output: `app/build/app/outputs/bundle/release/app-release.aab`. Confirm it is signed with the upload key (not debug): `keytool -list -printcert -jarfile build\app\outputs\bundle\release\app-release.aab` should show the `upload` alias cert, not the Android debug cert.
+- Output: `app/build/app/outputs/bundle/release/app-release.aab`. Confirm it is signed with the upload key (not debug): `keytool -list -printcert -jarfile build\app\outputs\bundle\release\app-release.aab` should show the `careerbrowser` cert (`CN=Cinute InfoMedia`, SHA-256 `F9:3B:A7:76:…:BC:C8`, see §8), not the Android debug cert.
 - Enroll in **Play App Signing** when you create the app (default and recommended): you upload with the *upload* key, Google re-signs with the *app signing* key it holds. Keep your upload keystore safe regardless.
 
 ### 5. Play Console setup (one-time per app)
@@ -823,7 +835,7 @@ Templates ARE committed and should be used to recreate the real files: `backend/
 | `GEMINI_API_KEY` | `backend/.env` (dev); AWS secret store (prod) | Google AI Studio → https://aistudio.google.com/apikey → "Create API key". **Rotate the exposed one before go-live.** Model: `GEMINI_MODEL=gemini-2.5-flash`, images `GEMINI_IMAGE_MODEL=gemini-2.5-flash-image`. |
 | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` | `backend/.env`; AWS secret store (prod) | Cloudflare dashboard → My Profile → API Tokens (token, Workers AI permission). Account ID is on the dashboard right sidebar. Only needed while `IMAGE_PROVIDER=cloudflare` (the default). |
 | `YOUTUBE_API_KEY` | `backend/.env`; AWS secret store (prod) | Google Cloud Console → APIs & Services → Credentials → create API key, enable "YouTube Data API v3". **Optional** — backend runs without it. |
-| Android upload keystore (`release-key.jks` + `key.properties`) | Build machine / CI secrets | **Does not exist yet — must be created** (§8 step 1). Generate with `keytool`; store passwords in `app/android/key.properties`. Back up the `.jks` safely — losing it means you can never update the Play listing with the same key (unless enrolled in Play App Signing). |
+| Android upload keystore (`release-key.jks` + `key.properties`) | Build machine / CI secrets — **currently only on the Mac**, `~/Documents/Github/Career-Browser/app/android/` | **Exists** (alias `careerbrowser`, created 14 Jun 2026, valid to 2053; §8). **Back it up to a company vault now** — losing it means you can never update the Play listing with the same key (unless enrolled in Play App Signing). Only generate a new one (§8 step 1) if it is lost and was never used on Play. |
 | Apple certificates + provisioning profiles | Apple Developer account / Xcode / CI (match or App Store Connect API key) | **Does not exist yet.** Requires a paid Apple Developer Program membership ($99/yr) and a Mac. Created via Xcode → Signing & Capabilities, or `fastlane match`. App Store Connect API key for CI: App Store Connect → Users and Access → Integrations → Keys. |
 
 ---
@@ -855,7 +867,7 @@ Templates ARE committed and should be used to recreate the real files: `backend/
 | # | Issue | Action |
 |---|-------|--------|
 | 1 | **Gemini key compromised** (pasted in chat) | Rotate at https://aistudio.google.com/apikey before go-live; store new value only in AWS secret store. |
-| 2 | **No Play upload keystore** — release currently signed with the **debug key** (`app/android/app/build.gradle.kts`) | Create a real upload keystore + `key.properties` (§8). Gradle already wires the release config if `key.properties` exists — no Gradle edit needed. Play Store rejects debug-signed builds. |
+| 2 | **Upload keystore: exists but has no backup** — found 17 Dec 2026 in an old local copy, moved to `app/android/` on the Mac (alias `careerbrowser`) | Back up `release-key.jks` + `key.properties` to a company vault; confirm whether it is registered in Play Console (§8). Gradle already uses it when `key.properties` exists; without it, release silently falls back to the debug key, which Play rejects. |
 | 3 | **No `app/ios/` project** — iOS icons/splash configured (`flutter_launcher_icons.yaml`, `flutter_native_splash.yaml` have `ios:true`) but Runner project not generated | On a Mac: `cd app && flutter create --platforms=ios .` then regenerate icons/splash (§9 step 0). |
 | 4 | **Backend URL not wired for prod** — app reads `API_BASE_URL` via `--dart-define` (release) or `app/.env` (dev); emulator uses `http://10.0.2.2:3001` | After AWS is live, build release with `--dart-define=API_BASE_URL=https://<aws-host>`. **Must be HTTPS** — Android release blocks cleartext HTTP (§7). |
 | 5 | **CORS is wide-open** (dev setting in backend) | Tighten to the app's real origins before production (§6 A9). |
@@ -875,7 +887,7 @@ Do these in order — each step unblocks the next.
 - [ ] **Step 0 — Prep (do before anything):** Rotate the Gemini key (TODO #1). Decide the AWS shape: persistent disk (EBS on EC2, or EFS on ECS) so SQLite + posters survive restarts — **OR** migrate DB → managed store and posters → S3. Simplest path that matches the current Dockerfile: a single container with a persistent volume mounted at `/data` (`DB_PATH=/data/career.db`, `POSTERS_DIR=/data/posters`), exactly like the existing Fly.io setup → **Option A in §6.**
 - [ ] **Step 1 — Deploy backend to AWS (HTTPS):** Build `backend/Dockerfile` for ARM64, push to ECR, run on EC2 behind Caddy auto-HTTPS (Option A) or ECS+ALB+ACM (Option B). Mount persistent storage at `/data`. Put all keys in SSM/secret store. Copy posters from the repo into `/data/posters` and seed/migrate `career.db` (TODO #7). Verify `GET https://<host>/api/health` and `/api/professions`. The existing `backend/fly.toml` / `backend/DEPLOY.md` are Fly.io-specific references only — AWS is now the target.
 - [ ] **Step 2 — Wire the AWS URL into the app:** Build Flutter release with `--dart-define=API_BASE_URL=https://<aws-host>` (TODO #4, §7). Confirm the app loads posters + professions over HTTPS from a real device. Tighten CORS to the app origin (TODO #5).
-- [ ] **Step 3 — Android → Google Play:** Create the upload keystore + `key.properties` (TODO #2), bump `version` in `pubspec.yaml` (currently `0.2.0+1`), build `flutter build appbundle --dart-define=API_BASE_URL=https://<aws-host>`, and upload the `.aab` to the Play Console (applicationId `com.careerbrowser.career_browser`). Fix the stale theme label (TODO #6) along the way.
+- [ ] **Step 3 — Android → Google Play:** Back up the existing `careerbrowser` upload keystore and confirm its Play Console status (TODO #2), bump `version` in `pubspec.yaml` (currently `0.2.0+1`), build `flutter build appbundle --dart-define=API_BASE_URL=https://<aws-host>`, and upload the `.aab` to the Play Console (applicationId `com.careerbrowser.career_browser`). Fix the stale theme label (TODO #6) along the way.
 - [ ] **Step 4 — iOS → App Store (needs a Mac):** Generate `app/ios/` (TODO #3), regenerate icons/splash, set up Apple Developer signing (certs/profiles — §10.2), build in Xcode / `flutter build ipa --dart-define=API_BASE_URL=https://<aws-host>`, and submit via App Store Connect.
 
 **Throughout:** keep the current "Playful Discovery" design (confirmed), work on feature branches, open PRs to `main`, never force-push `main`, and never commit `.env`, `*.jks`, `key.properties`, or `career.db`.
@@ -893,7 +905,7 @@ Do these in order — each step unblocks the next.
 **Key paths**
 - Flutter app: `app/` — Dart in `app/lib/`, theme in `app/lib/theme/{theme_config.dart, app_theme.dart}`
 - Android signing config: `app/android/app/build.gradle.kts` (reads `app/android/key.properties`)
-- Android keystore (to create): `app/android/release-key.jks` + `app/android/key.properties` (both gitignored)
+- Android keystore (exists, alias `careerbrowser`, Mac only — back it up): `app/android/release-key.jks` + `app/android/key.properties` (both gitignored)
 - iOS project (to generate on a Mac): `app/ios/` (`Runner.xcworkspace`, `Runner/Info.plist`)
 - Backend entrypoint: `backend/src/server.js`
 - Backend container: `backend/Dockerfile` (node:22-alpine, EXPOSE 3001)
